@@ -1,0 +1,20 @@
+// Tokenization demo: execution will be added in later compiler stages.
+cook passed(score) {
+    iyk (score >= 50) yk {
+        ngl green_flag
+    } ydk {
+        ngl red_flag
+    }
+}
+
+let score = int(spill("Score? "))
+let values = [42, "hello", nocap, ghost,]
+let ready = nocap ++ ~cap || cap
+** A block comment
+   may span several lines. **
+iyk (passed(score)) yk {
+    tea('Passed', "\:")
+}
+bet (i in range(0, 3)) {
+    tea(i, " ")
+}

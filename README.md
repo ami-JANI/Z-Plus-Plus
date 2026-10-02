@@ -6,231 +6,213 @@
 
 Z++ is not intended to be a renamed version of another language. Its grammar, compiler internals, diagnostics, feature set, and examples will be developed independently.
 
-> **Project status:** language design and compiler architecture phase. The items below describe the planned system and will be marked complete only after they are implemented and tested.
+> **Project status:** the Flex lexer and command-line token viewer are implemented. The language parser, semantic analysis, runtime, and intermediate-code generation are planned. You can inspect tokens now; Z++ programs cannot yet be executed.
 
-## Planned highlights
+[Build guide](docs/LEXER.md) · [Language decisions](docs/DESIGN_DECISIONS.md) · [Example source](examples/lexer_demo.zpp)
 
-- **Gen Z-style readability** — expressive keywords such as `cook`, `vibecheck`, `nah`, `yap`, and `drop`
-- **Purposeful keyword families** — organized around types, variables, control flow, functions, collections, I/O, errors, memory, and debugging
-- **Strong fundamentals** — variables, expressions, conditionals, loops, functions, scopes, arrays, and strings
-- **Systems-level learning** — optional pointers, manual allocation, and bitwise operations after the safe core is stable
-- **Modern language ideas** — immutable-by-default bindings, type inference, pipelines, structured errors, and deferred cleanup
-- **Useful diagnostics** — line and column locations, source snippets, clear error categories, and recovery after syntax errors
-- **Five-stage compiler pipeline** — Lexing → Parsing/AST → Semantic Analysis → TAC/Optimization → Execution
+## Implemented features
+
+- **49 named token kinds** covering keywords, identifiers, literals, operators, punctuation, and significant newlines.
+- **Text and numeric recognition** — both quote styles produce text; numeric forms include decimal, binary, hexadecimal, fractions, and scientific notation.
+- **Custom string escapes** — `\:` for newline, `\;` for tab, `\\` for backslash, and escaped quotes. Numeric underscores are rejected.
+- **Comments and statement boundaries** — `//` line comments, non-nesting `** ... **` block comments, and newline suppression inside parentheses and brackets.
+- **Source locations and lexical diagnostics** — filename, line, and column information for malformed numbers, invalid escapes, unclosed literals/comments, and unsupported characters.
+- **Independent token inspection** — the token viewer prints token kinds, payloads, and source spans. Each reentrant scanner has its own context.
 
 The first release will prioritize a small, correct language over a large list of partially implemented keywords.
 
 ## Syntax preview
 
 ```zpp
-cook main() -> whole {
-    let username: text = "bestie";
-    mut score: whole = 95;
-
-    vibecheck (score >= 80) {
-        yap("W, {username}! You cooked.");
-    } nah {
-        yap("Lock in and run it back.");
+// Current language design; tokenization is implemented.
+cook passed(score) {
+    iyk (score >= 50) yk {
+        ngl green_flag
+    } ydk {
+        ngl red_flag
     }
+}
 
-    loop (mut i: whole = 0; i < 3; i = i + 1) {
-        yap("level: {i}");
-    }
+let score = int(spill("Score? "))
+iyk (passed(score)) yk {
+    tea("You cooked!", "\:")
+}
 
-    drop 0;
+bet (i in range(3)) {
+    tea(i, " ")
 }
 ```
 
-The syntax is provisional and will evolve alongside the lexer, grammar, and semantic rules.
+This illustrates the agreed syntax. Function calls, input/output, and control flow require the planned parser and runtime.
 
 ## Core language design
 
-| Concept | Planned Z++ form | Purpose |
+| Concept | Agreed Z++ form | Purpose |
 |---|---|---|
-| Function | `cook name(...) -> type` | Declare a function with an explicit return type |
-| Immutable variable | `let name: type = value` | Safe default binding |
-| Mutable variable | `mut name: type = value` | Explicitly allow reassignment |
-| Conditional | `vibecheck (...) { ... } nah { ... }` | Branch based on a Boolean expression |
-| Loop | `loop (...) { ... }` | Repeat a block using a condition or range |
-| Output | `yap(...)` | Print formatted output |
-| Return | `drop value` | Return a value from a function |
-| Boolean literals | `nocap`, `cap` | Represent true and false |
-| Stop loop | `ghost` | Exit the nearest loop |
-| Skip iteration | `skip` | Continue with the next iteration |
+| Variable | `let name = value` | Declare a mutable, dynamically typed binding |
+| Function / return | `cook name(...) { ... }` / `ngl value` | Declare a function and return a value |
+| Conditional | `iyk (...) yk { ... }` | Start an if branch; `iyak` adds else-if and `ydk` adds else |
+| Loops | `grind (...) { ... }` / `bet (i in range(...)) { ... }` | While-style and iterable loops |
+| Loop control | `ick` / `ship` | Break / continue |
+| Input / output | `spill(...)` / `tea(...)` | Read text with an optional prompt / print arguments with explicit spacing and newlines |
+| Boolean literals | `nocap`, `cap` / `green_flag`, `red_flag` | True/false outside functions / inside functions |
+| Null | `ghost` | Absence of a value |
+| Logic | `++`, `\|\|`, `~` | AND, OR, NOT |
+| List | `[42, "hello", nocap, ghost]` | A list may contain mixed value types |
 
-### Initial types
+Statements use significant newlines and blocks use braces. Semicolons cannot terminate statements. `spill`, `tea`, `range`, and `int` are ordinary identifiers; their built-in behavior and binding protection will be implemented in later stages.
 
-- `whole` — signed integer
-- `decimal` — floating-point number
-- `truth` — Boolean value
-- `char` — single character
-- `text` — string value
-- `void` — no value
-- `T[]` — array of `T`
+### Dynamic values
 
-Pointer types and explicit memory management are planned for a later milestone, after type checking and scope handling are reliable.
+Variables will be able to hold different runtime types after reassignment. The agreed literal vocabulary covers integers, floating-point numbers, text, Booleans, null, and mixed lists. Both `'A'` and `"A"` are text; there is no separate character-literal token.
 
-## Signature features
-
-Z++ plans to explore four features beyond the basic course grammar:
-
-### `receipts(expression)`
-
-A debugging built-in that reports an expression's value, inferred type, and source location.
-
-```zpp
-receipts(score + bonus);
-```
-
-### `checkpoint(condition, message)`
-
-A readable assertion that stops execution with a structured diagnostic when an invariant fails.
-
-```zpp
-checkpoint(balance >= 0, "balance cannot be negative");
-```
-
-### `speedrun { ... }`
-
-A timed block for comparing algorithms during development.
-
-```zpp
-speedrun {
-    sort(values);
-}
-```
-
-### Pipeline operator `|>`
-
-Passes a value through a sequence of functions without deeply nested calls.
-
-```zpp
-let result = input |> trim |> lowercase |> tokenize;
-```
-
-These are design goals, not claims of completed functionality.
+The lexer retains numeric spellings rather than converting them to machine values. Numeric storage limits, overflow behavior, and several runtime rules remain open in the [language decisions](docs/DESIGN_DECISIONS.md).
 
 ## Compiler architecture
 
+The implemented workflow is:
+
 ```text
-Z++ source (.zpp)
-        |
-        v
-Flex lexer --------------> tokens + source locations
-        |
-        v
-Bison parser ------------> typed abstract syntax tree
-        |
-        v
-Semantic analysis -------> scopes, symbols, types, control-flow checks
-        |
-        v
-Three-address IR --------> validation + optimization passes
-        |
-        +-----------------> tree-walking interpreter (early milestones)
-        |
-        `-----------------> bytecode virtual machine (later milestone)
+Build:  Bison token contract -> generated header -> Flex scanner -> C executables
+Usage:  .zpp source -> reentrant lexer -> tokens + payloads + locations -> token viewer
 ```
 
-The architecture keeps each compiler phase separate. The parser constructs the AST; it does not execute programs or perform unrelated semantic work. Every later phase consumes a validated representation from the phase before it.
+[`zpp_tokens.y`](src/parser/zpp_tokens.y) currently generates shared token definitions. Its empty start rule is a temporary scaffold; the generated parser C file is not compiled. The lexer handles tokenization and lexical diagnostics, while the CLI handles file input and token display.
 
-## Five compiler stages
+### Planned compiler stages
 
-1. **Lexing** — Flex converts source text into tokens while tracking precise locations.
-2. **Parsing and AST construction** — Bison validates grammar and builds a tagged-union AST.
-3. **Semantic analysis** — scoped symbol tables resolve names and check types, function calls, returns, and control flow.
-4. **TAC generation and optimization** — the compiler lowers the checked AST into three-address code, validates it, and applies safe passes such as constant folding and dead-code removal.
-5. **Execution** — an interpreter executes valid programs; a compact bytecode VM is a later extension.
+| Stage | Responsibility | Status |
+|---|---|---|
+| Lexing | Produce tokens, decoded text, and source spans | Implemented |
+| Parsing / AST | Validate grammar and construct an abstract syntax tree | Planned |
+| Semantic analysis | Resolve names and check scope, return, and control-flow rules | Planned |
+| TAC / optimization | Generate three-address code and apply behavior-preserving optimizations | Planned |
+| Execution | Interpret validated programs with dynamic operand checks | Planned |
+
+The architecture keeps compiler phases separate. The planned parser constructs the AST; semantic analysis validates program structure, and the runtime checks dynamically typed operations. The final execution/IR arrangement remains part of the design work.
 
 ## Technology
 
-| Tool | Role |
+| Tool | Current role |
 |---|---|
-| C17 | Compiler, runtime, data structures, and command-line interface |
-| Flex | Reentrant lexical scanner |
-| Bison | Pure/reentrant parser with explicit parse context |
-| CMake | Portable build configuration |
-| CTest | Automated unit and integration tests |
-| AddressSanitizer / UBSan | Memory and undefined-behavior checks during development |
+| C, compiled as C11 | Lexer support code, token viewer, and tests |
+| Flex | Generates the reentrant lexical scanner |
+| Bison | Generates the shared token and semantic-value header |
+| GCC | Compiles the generated scanner and handwritten C code |
+| PowerShell | Runs the Windows generation, build, and test script |
 
-## Planned repository structure
+C17, CMake/CTest, and sanitizer-based checks remain future tooling goals; the current build uses C11-compatible code and a PowerShell script.
+
+## Project structure
 
 ```text
 Z-Plus-Plus/
-|-- CMakeLists.txt
 |-- README.md
 |-- docs/
-|   |-- language-spec.md
-|   |-- grammar.md
-|   `-- diagnostics.md
-|-- include/zpp/
-|   |-- ast/
-|   |-- semantic/
-|   |-- ir/
-|   `-- runtime/
+|   |-- DESIGN_DECISIONS.md       # Agreed language rules and open decisions
+|   `-- LEXER.md                  # Build guide and scanner integration details
+|-- include/zpp/lexer_types.h     # Context, source spans, and text ownership
 |-- src/
-|   |-- cli/
-|   |-- lexer/
-|   |-- parser/
-|   |-- ast/
-|   |-- semantic/
-|   |-- ir/
-|   |-- optimizer/
-|   `-- runtime/
-|-- tests/
-|   |-- lexer/
-|   |-- parser/
-|   |-- semantic/
-|   |-- runtime/
-|   `-- programs/
-|-- examples/
-`-- tools/
+|   |-- cli/tokens.c              # Token viewer
+|   |-- lexer/zpp_lexer.l         # Handwritten Flex source
+|   `-- parser/zpp_tokens.y       # Bison token contract; grammar pending
+|-- tests/lexer/test_lexer.c      # Automated lexer tests
+|-- examples/lexer_demo.zpp       # Sample input
+`-- tools/build-lexer.ps1         # Windows build and test entry point
 ```
 
-Generated Flex and Bison output will live in the build directory rather than being mixed with handwritten source files.
+Generated Flex/Bison files and executables live in the ignored `build/` directory.
 
-## Correctness goals
+## Getting started
 
-- Reentrant scanner and parser state; no avoidable global compiler state
-- Explicit ownership rules for tokens, AST nodes, symbols, IR, and runtime values
-- Tagged unions for AST nodes and runtime values
-- Nested lexical scopes with duplicate-declaration checks
-- Type checking before interpretation or IR generation
-- Control-flow validation for `drop`, `ghost`, and `skip`
-- Deterministic output and non-zero exit codes on failure
-- Syntax-error recovery that can report more than one useful diagnostic
-- IR validation before and after every optimization pass
-- No optimizer transformation unless tests prove it preserves behavior
+### Prerequisites
+
+- GCC with C11 support.
+- Flex and Bison; the token contract requires Bison 3.0 or later.
+- PowerShell for the Windows build script. On Windows, [WinFlexBison](https://github.com/lexxmark/winflexbison/releases) supplies `win_flex` and `win_bison`.
+
+The verified Windows toolchain is Flex 2.6.4, Bison 3.8.2, and MinGW GCC 6.3. Other versions have not been verified here. No environment file, database, or external service is required.
+
+### Build and run on Windows
+
+From the repository root, with `win_flex`, `win_bison`, and `gcc` on PATH:
+
+```powershell
+.\tools\build-lexer.ps1
+.\build\zpp-tokens.exe examples\lexer_demo.zpp
+```
+
+The script generates the Bison header first, generates the Flex scanner, compiles the viewer and tests, and runs the test suite. It stops on failure.
+
+If the tools are outside PATH, replace the example paths with their installed locations:
+
+```powershell
+.\tools\build-lexer.ps1 -Flex 'C:\tools\winflexbison\win_flex.exe' -Bison 'C:\tools\winflexbison\win_bison.exe' -CC 'C:\MinGW\bin\gcc.exe'
+```
+
+For manual Linux/macOS commands and the portable tool paths used in this workspace, see the [lexer build guide](docs/LEXER.md). The POSIX instructions have not yet been verified on those platforms.
+
+### Inspect a source file
+
+```powershell
+.\build\zpp-tokens.exe path\to\program.zpp
+```
+
+The sample file starts with output like:
+
+```text
+2:1-2:5  TOK_COOK
+2:6-2:12  TOK_IDENTIFIER  "passed"
+2:12-2:13  TOK_LPAREN
+```
+
+Positions are one-based and end-exclusive. The viewer displays decoded newline/tab payloads as `\n`/`\t`; Z++ source still uses `\:`/`\;`.
+
+The CLI returns `0` on successful tokenization, `1` on a reported lexical error, and `2` for usage, setup, or checked output/close failures. Successful tokenization does not establish grammatical or semantic validity.
+
+## Testing
+
+After building, run the suite directly:
+
+```powershell
+.\build\test-lexer.exe
+```
+
+Expected result for the current suite:
+
+```text
+PASS: 101 lexer cases
+```
+
+Tests cover token categories, keyword boundaries, custom escapes, malformed input, comments, newline/EOF behavior, source spans, independent scanner instances, and large inputs crossing file-buffer boundaries. Compilation uses `-Wall -Wextra -Werror -pedantic`.
+
+Automated tests currently cover the lexer only. Parser, semantic, runtime, IR, optimizer, and end-to-end execution tests will accompany those implementations. Sanitizers and CI are not configured yet.
+
+## Known limitations
+
+- The Bison file defines tokens only. Grammar validation, AST construction, execution, and TAC generation are not implemented.
+- Boolean spelling restrictions, protected built-ins, return rules, and loop-control placement are agreed rules awaiting semantic checks.
+- Numeric edge-case acceptance is provisional. Numeric payloads retain source spelling; machine-range and overflow checks are deferred.
+- Identifiers are ASCII and case-sensitive. Strings must close on the same physical line; block comments do not nest.
+- Lexing stops at the first error. Flex's internal allocation/input failures retain its default fatal-error behavior; see [scanner integration details](docs/LEXER.md).
 
 ## Roadmap
 
-- [ ] Freeze the minimum language specification and token vocabulary
-- [ ] Create the CMake project and compiler CLI
-- [ ] Implement the reentrant Flex lexer with location tracking
+- [x] Define the initial token vocabulary
+- [x] Implement the reentrant Flex lexer with location tracking
+- [x] Add the token viewer and lexer tests
+- [ ] Finalize remaining grammar and runtime decisions
 - [ ] Implement the Bison grammar and AST construction
 - [ ] Add AST printing and parser golden tests
 - [ ] Add scoped symbol tables and name resolution
-- [ ] Add type checking and semantic diagnostics
+- [ ] Add semantic diagnostics and dynamic operand checks
 - [ ] Build a tree-walking interpreter
-- [ ] Lower the typed AST to three-address code
+- [ ] Lower validated programs to three-address code
 - [ ] Add IR validation and basic optimization passes
-- [ ] Add arrays, strings, and structured error handling
-- [ ] Add the signature debugging and pipeline features
-- [ ] Evaluate pointers, explicit memory operations, and a bytecode VM
+- [ ] Add the planned CMake/CTest build workflow
 - [ ] Run the full suite under sanitizers and continuous integration
 
-## Testing strategy
-
-Z++ will use several levels of automated tests:
-
-- **Lexer tests** for tokens, comments, escapes, malformed literals, and source locations
-- **Parser tests** for precedence, associativity, valid programs, invalid programs, and recovery
-- **Semantic tests** for scopes, shadowing, types, calls, returns, and unreachable statements
-- **Runtime tests** for expressions, control flow, functions, arrays, and failure behavior
-- **IR tests** using readable golden files
-- **Optimizer differential tests** comparing results before and after optimization
-- **End-to-end tests** that compile and run complete `.zpp` programs
-- **Memory-safety tests** using AddressSanitizer, UndefinedBehaviorSanitizer, and Valgrind where available
+Earlier proposals such as `receipts(...)` inspection, `checkpoint(...)` assertions, `speedrun` timing, pipelines, pointers, manual memory operations, and a bytecode VM remain ideas for later evaluation. They are not implemented or part of the approved initial token vocabulary.
 
 ## Project principles
 
@@ -256,3 +238,11 @@ These may be researched later, but they are not required to demonstrate a well-e
 ## Course objective
 
 Z++ is intended to demonstrate the complete journey from source code to checked execution while making each stage inspectable. The project will expose tokens, AST output, symbol tables, diagnostics, TAC, optimization results, and program output through separate CLI modes so every compiler concept can be demonstrated independently.
+
+## Contributing
+
+Read the [language decisions](docs/DESIGN_DECISIONS.md) before proposing syntax changes. For lexer changes, include a small `.zpp` example, add focused tests, and run the build/test script. Keep generated files in `build/` and describe behavior changes and verification in the pull request.
+
+## License
+
+The repository does not currently specify a license.
