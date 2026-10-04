@@ -1,0 +1,30 @@
+// OOP syntax preview for token inspection only; not executable yet.
+club Player {
+private:
+    let score = 0
+
+public:
+    Player(initial) : score(initial) {}
+
+    meta cook status() {
+        ngl ts->score
+    }
+
+    ~Player() {}
+}
+
+club Gamer : public Player {
+public:
+    Gamer(initial) : Player(initial) {}
+
+    cook status() remix {
+        ngl ts->Player::status()
+    }
+}
+
+cook update($player) {
+    tea(player.status(), "\:")
+}
+
+let alex = Gamer(10)
+update(alex)

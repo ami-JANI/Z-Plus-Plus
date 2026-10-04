@@ -1,7 +1,7 @@
 # Z++ lexer
 
 The handwritten Flex source is `src/lexer/zpp_lexer.l`. It implements the
-49 named tokens in `DESIGN_DECISIONS.md`. It recognizes tokens and reports
+61 named tokens in `DESIGN_DECISIONS.md`, including the approved OOP extension. It recognizes tokens and reports
 lexical errors; it does not yet parse, type-check, or execute programs.
 
 ## Files
@@ -15,6 +15,7 @@ lexical errors; it does not yet parse, type-check, or execute programs.
 | `tests/lexer/test_lexer.c` | Automated scanner tests |
 | `tools/build-lexer.ps1` | Generate, compile, and test on Windows |
 | `examples/lexer_demo.zpp` | Sample input for the token viewer |
+| `examples/oop_tokens.zpp` | OOP token sample; not executable yet |
 
 Generated C files, generated headers, and executables go into the ignored
 `build/` directory. The placeholder parser C file is not compiled.
@@ -95,6 +96,13 @@ Integer and float payloads retain their original spelling without converting
 to a machine value. Thus a huge literal may lex successfully and still fail
 later checked conversion. No numeric range is promised by this lexer.
 
+Member access such as `alex.score` produces identifier, dot, and identifier
+tokens; `3.14` remains one float token. The existing malformed-number policy
+still rejects `.5`, `5.`, and numeric-looking runs such as `3.14.field` or
+`42.field`. Parenthesize a numeric receiver, such as `(3.14).field`, to expose
+a separate dot token; whether that receiver supports the operation is a later
+semantic/runtime check.
+
 Unapproved switch keywords and other report proposals have not been reserved:
 `match`, `case`, and `default` currently lex as identifiers. Boolean spelling
 restrictions inside/outside functions are semantic checks, not scanner checks.
@@ -132,7 +140,27 @@ service will require revisiting that behavior.
 
 ## Verification and next stage
 
-The suite covers every token category, keyword boundaries, all approved escapes,
+### Implemented OOP token extension
+
+The finalized [OOP design](OOP_DESIGN.md) adds 12 implemented named tokens:
+`TOK_CLUB`, `TOK_PUBLIC`, `TOK_PRIVATE`, `TOK_PROTECTED`, `TOK_META`,
+`TOK_REMIX`, `TOK_SELF`, `TOK_COLON`, `TOK_DOT`, `TOK_ARROW`, `TOK_SCOPE`,
+and `TOK_REF`. Destructor `~` reuses `TOK_NOT`; `member` is not a keyword.
+The scanner now has 61 named token kinds. `ts` can end a candidate statement;
+unfinished `.`, `->`, `::`, `:`, and `$` do not trigger a synthetic EOF newline.
+Physical newlines after access labels and inheritance headers remain visible
+to the future parser unless inside parentheses or brackets.
+
+The Bison contract, scanner rules, viewer names and tests have been updated
+together. Tests cover keyword boundaries, fraction/dot distinction, `::`
+versus `:`, `->` versus `-`/`>`, reference markers, and destructor token sequences.
+Access control, inheritance, copying, dispatch and cleanup belong in later
+semantic/runtime phases, not Flex actions.
+
+Inspect `.\build\zpp-tokens.exe examples\oop_tokens.zpp` after building.
+Successful tokenization is not a claim of OOP grammar or execution support.
+
+The suite passes **159 lexer cases** and covers every token category, keyword boundaries, all approved escapes,
 malformed literals, comments, newline rules, EOF behavior, NUL rejection, source
 spans, independent scanner instances, and large inputs across file-buffer refills.
 Generation and compilation run with warnings treated as errors.

@@ -43,6 +43,7 @@ static void tokens(const char *source, const int *expected, size_t count)
                     source, i, zpp_token_name(expected[i]), zpp_token_name(actual));
             CHECK(actual == expected[i]);
         }
+        CHECK(strcmp(zpp_token_name(actual), "UNKNOWN_TOKEN") != 0);
         if (zpp_token_has_text(actual)) zpp_text_dispose(&value.text);
     }
     CHECK(zpp_lex(&value, &loc, f.scanner) == 0);
@@ -198,6 +199,134 @@ static void file_buffer_boundaries(void)
     ++cases;
 }
 
+static void oop_tokens(void)
+{
+    const struct { const char *spelling; int token; } keywords[] = {
+        {"club", TOK_CLUB}, {"public", TOK_PUBLIC}, {"private", TOK_PRIVATE},
+        {"protected", TOK_PROTECTED}, {"meta", TOK_META}, {"remix", TOK_REMIX},
+        {"ts", TOK_SELF}
+    };
+    for (size_t i = 0; i < sizeof(keywords) / sizeof(*keywords); ++i) {
+        char source[64];
+        const int expected[] = {keywords[i].token, TOK_NEWLINE};
+        CHECK(snprintf(source, sizeof(source), "%s\n", keywords[i].spelling) > 0);
+        tokens(source, expected, 2);
+        CHECK(strcmp(zpp_token_name(keywords[i].token), "UNKNOWN_TOKEN") != 0);
+        CHECK(!zpp_token_has_text(keywords[i].token));
+        CHECK(snprintf(source, sizeof(source), "%s2", keywords[i].spelling) > 0);
+        payload(source, TOK_IDENTIFIER, source);
+        CHECK(snprintf(source, sizeof(source), "%s_name", keywords[i].spelling) > 0);
+        payload(source, TOK_IDENTIFIER, source);
+        CHECK(snprintf(source, sizeof(source), "%s", keywords[i].spelling) > 0);
+        source[0] = (char)(source[0] - 'a' + 'A');
+        payload(source, TOK_IDENTIFIER, source);
+    }
+    TOKENS("member class virtual override this", TOK_IDENTIFIER, TOK_IDENTIFIER,
+           TOK_IDENTIFIER, TOK_IDENTIFIER, TOK_IDENTIFIER, TOK_NEWLINE);
+    TOKENS(": . -> :: $", TOK_COLON, TOK_DOT, TOK_ARROW, TOK_SCOPE, TOK_REF);
+    TOKENS("::: : :: -> - > -= $name", TOK_SCOPE, TOK_COLON, TOK_COLON,
+           TOK_SCOPE, TOK_ARROW, TOK_MINUS, TOK_GT, TOK_SUB_ASSIGN,
+           TOK_REF, TOK_IDENTIFIER, TOK_NEWLINE);
+    TOKENS("let alex = Player(10)\nalex.score\nts->score",
+           TOK_LET, TOK_IDENTIFIER, TOK_ASSIGN, TOK_IDENTIFIER, TOK_LPAREN,
+           TOK_INT_LITERAL, TOK_RPAREN, TOK_NEWLINE, TOK_IDENTIFIER, TOK_DOT,
+           TOK_IDENTIFIER, TOK_NEWLINE, TOK_SELF, TOK_ARROW, TOK_IDENTIFIER, TOK_NEWLINE);
+    TOKENS("alex.Left::Root::score", TOK_IDENTIFIER, TOK_DOT, TOK_IDENTIFIER,
+           TOK_SCOPE, TOK_IDENTIFIER, TOK_SCOPE, TOK_IDENTIFIER, TOK_NEWLINE);
+    TOKENS("ts->Parent::run()", TOK_SELF, TOK_ARROW, TOK_IDENTIFIER,
+           TOK_SCOPE, TOK_IDENTIFIER, TOK_LPAREN, TOK_RPAREN, TOK_NEWLINE);
+    TOKENS("cook update($player, $items) {}", TOK_COOK, TOK_IDENTIFIER,
+           TOK_LPAREN, TOK_REF, TOK_IDENTIFIER, TOK_COMMA, TOK_REF, TOK_IDENTIFIER,
+           TOK_RPAREN, TOK_LBRACE, TOK_RBRACE);
+    TOKENS("club Gamer : meta public Player, protected Streamer {}",
+           TOK_CLUB, TOK_IDENTIFIER, TOK_COLON, TOK_META, TOK_PUBLIC, TOK_IDENTIFIER,
+           TOK_COMMA, TOK_PROTECTED, TOK_IDENTIFIER, TOK_LBRACE, TOK_RBRACE);
+    TOKENS("club Player {\nprivate:\nlet score = 0\npublic:\n"
+           "Player(initial) : score(initial) {}\n"
+           "meta cook get() {\nngl ts->score\n}\n"
+           "cook set($value) remix {\nts->score = value\n}\n"
+           "meta ~Player() {}\n}\n",
+           TOK_CLUB, TOK_IDENTIFIER, TOK_LBRACE, TOK_PRIVATE, TOK_COLON, TOK_NEWLINE,
+           TOK_LET, TOK_IDENTIFIER, TOK_ASSIGN, TOK_INT_LITERAL, TOK_NEWLINE,
+           TOK_PUBLIC, TOK_COLON, TOK_NEWLINE, TOK_IDENTIFIER, TOK_LPAREN,
+           TOK_IDENTIFIER, TOK_RPAREN, TOK_COLON, TOK_IDENTIFIER, TOK_LPAREN,
+           TOK_IDENTIFIER, TOK_RPAREN, TOK_LBRACE, TOK_RBRACE, TOK_NEWLINE,
+           TOK_META, TOK_COOK, TOK_IDENTIFIER, TOK_LPAREN, TOK_RPAREN, TOK_LBRACE,
+           TOK_RETURN, TOK_SELF, TOK_ARROW, TOK_IDENTIFIER, TOK_NEWLINE, TOK_RBRACE,
+           TOK_NEWLINE, TOK_COOK, TOK_IDENTIFIER, TOK_LPAREN, TOK_REF, TOK_IDENTIFIER,
+           TOK_RPAREN, TOK_REMIX, TOK_LBRACE, TOK_SELF, TOK_ARROW, TOK_IDENTIFIER,
+           TOK_ASSIGN, TOK_IDENTIFIER, TOK_NEWLINE, TOK_RBRACE, TOK_NEWLINE,
+           TOK_META, TOK_NOT, TOK_IDENTIFIER, TOK_LPAREN, TOK_RPAREN, TOK_LBRACE,
+           TOK_RBRACE, TOK_NEWLINE, TOK_RBRACE, TOK_NEWLINE);
+    TOKENS("~nocap\n~Player() {}", TOK_NOT, TOK_TRUE, TOK_NEWLINE,
+           TOK_NOT, TOK_IDENTIFIER, TOK_LPAREN, TOK_RPAREN, TOK_LBRACE, TOK_RBRACE);
+    TOKENS("club Player :\npublic Parent\n{\nprotected:\n}\n",
+           TOK_CLUB, TOK_IDENTIFIER, TOK_COLON, TOK_NEWLINE, TOK_PUBLIC,
+           TOK_IDENTIFIER, TOK_NEWLINE, TOK_LBRACE, TOK_PROTECTED, TOK_COLON,
+           TOK_NEWLINE, TOK_RBRACE, TOK_NEWLINE);
+    TOKENS("f($\nplayer, ts\n->score)", TOK_IDENTIFIER, TOK_LPAREN, TOK_REF,
+           TOK_IDENTIFIER, TOK_COMMA, TOK_SELF, TOK_ARROW, TOK_IDENTIFIER,
+           TOK_RPAREN, TOK_NEWLINE);
+    TOKENS("ts", TOK_SELF, TOK_NEWLINE);
+    TOKENS("ts\n", TOK_SELF, TOK_NEWLINE);
+    TOKENS("alex.", TOK_IDENTIFIER, TOK_DOT);
+    TOKENS("ts->", TOK_SELF, TOK_ARROW);
+    TOKENS("alex.Parent::", TOK_IDENTIFIER, TOK_DOT, TOK_IDENTIFIER, TOK_SCOPE);
+    TOKENS("public:", TOK_PUBLIC, TOK_COLON);
+    TOKENS("$", TOK_REF);
+    TOKENS("club", TOK_CLUB);
+    TOKENS("ts**line\nbreak**->score", TOK_SELF, TOK_NEWLINE, TOK_ARROW,
+           TOK_IDENTIFIER, TOK_NEWLINE);
+    TOKENS("alex.**comment**score", TOK_IDENTIFIER, TOK_DOT, TOK_IDENTIFIER, TOK_NEWLINE);
+    tokens("// club public private protected meta remix ts : . -> :: $\n"
+           "** ~Player() ts->field $name **", NULL, 0);
+    payload("\"club public private protected meta remix ts : . -> :: $\"",
+            TOK_TEXT_LITERAL, "club public private protected meta remix ts : . -> :: $");
+    payload("'ts->field \\: $player'", TOK_TEXT_LITERAL, "ts->field \n $player");
+    TOKENS("score = 3.14\nalex.score = 1.5e-3", TOK_IDENTIFIER, TOK_ASSIGN,
+           TOK_FLOAT_LITERAL, TOK_NEWLINE, TOK_IDENTIFIER, TOK_DOT,
+           TOK_IDENTIFIER, TOK_ASSIGN, TOK_FLOAT_LITERAL, TOK_NEWLINE);
+    TOKENS("(3.14).field", TOK_LPAREN, TOK_FLOAT_LITERAL, TOK_RPAREN,
+           TOK_DOT, TOK_IDENTIFIER, TOK_NEWLINE);
+    TOKENS("list[0].field", TOK_IDENTIFIER, TOK_LBRACKET, TOK_INT_LITERAL,
+           TOK_RBRACKET, TOK_DOT, TOK_IDENTIFIER, TOK_NEWLINE);
+    /* Preserve malformed-number recovery: a dot in a numeric-looking run
+     * must not turn .5, 5., numeric suffixes or repeated dots into valid input. */
+    invalid_bytes("3.14.field", 10, "malformed number", 1, 1);
+    invalid_bytes("42.field", 8, "malformed number", 1, 1);
+    invalid_bytes("ts->score = .5", 14, "malformed number", 1, 13);
+}
+
+static void oop_locations(void)
+{
+    const char *source = "ts->Parent::field\r\npublic:\r\n$player";
+    const int expected[] = {TOK_SELF, TOK_ARROW, TOK_IDENTIFIER, TOK_SCOPE,
+        TOK_IDENTIFIER, TOK_NEWLINE, TOK_PUBLIC, TOK_COLON, TOK_NEWLINE,
+        TOK_REF, TOK_IDENTIFIER, TOK_NEWLINE};
+    const ZppLocation spans[] = {
+        {1,1,1,3}, {1,3,1,5}, {1,5,1,11}, {1,11,1,13}, {1,13,1,18},
+        {1,18,2,1}, {2,1,2,7}, {2,7,2,8}, {2,8,3,1},
+        {3,1,3,2}, {3,2,3,8}, {3,8,3,8}
+    };
+    Fixture f;
+    start(&f, source, strlen(source));
+    ZPP_STYPE value = {0};
+    ZppLocation loc;
+    for (size_t i = 0; i < sizeof(expected) / sizeof(*expected); ++i) {
+        CHECK(zpp_lex(&value, &loc, f.scanner) == expected[i]);
+        CHECK(strcmp(zpp_token_name(expected[i]), "UNKNOWN_TOKEN") != 0);
+        CHECK(loc.first_line == spans[i].first_line);
+        CHECK(loc.first_column == spans[i].first_column);
+        CHECK(loc.last_line == spans[i].last_line);
+        CHECK(loc.last_column == spans[i].last_column);
+        if (zpp_token_has_text(expected[i])) zpp_text_dispose(&value.text);
+    }
+    CHECK(zpp_lex(&value, &loc, f.scanner) == 0);
+    CHECK(!f.context.failed);
+    finish(&f);
+    ++cases;
+}
+
 int main(void)
 {
     TOKENS("let cook ngl iyk yk iyak ydk grind bet in ick ship",
@@ -279,7 +408,7 @@ int main(void)
         ".5", "5.", "1.2.3", "0B10", "0XFF", "42u", "3.0f", "1e2.3"};
     for (size_t i = 0; i < sizeof(bad_numbers) / sizeof(*bad_numbers); ++i)
         invalid_bytes(bad_numbers[i], strlen(bad_numbers[i]), "malformed number", 1, 1);
-    const char *unknown[] = {";", "@", "!", "&", "|", ".", ":", "\\", "\xc3\xa9"};
+    const char *unknown[] = {";", "@", "!", "&", "|", "\\", "\xc3\xa9"};
     for (size_t i = 0; i < sizeof(unknown) / sizeof(*unknown); ++i)
         invalid_bytes(unknown[i], strlen(unknown[i]), i == 0 ? "semicolons" : "unrecognized", 1, 1);
     invalid_bytes("\"\\n\"", 4, "unsupported escape", 1, 2);
@@ -299,6 +428,8 @@ int main(void)
     independent_scanners();
     large_string();
     file_buffer_boundaries();
+    oop_tokens();
+    oop_locations();
     printf("PASS: %zu lexer cases\n", cases);
     return 0;
 }

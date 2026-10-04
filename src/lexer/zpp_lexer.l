@@ -118,6 +118,13 @@ BAD_NUMBER  ({DIGIT}[A-Za-z0-9_.]*|\.{DIGIT}[A-Za-z0-9_.]*|{DIGIT}+(\.{DIGIT}*)?
 "green_flag"                { EMIT(TOK_GREEN_FLAG); }
 "red_flag"                  { EMIT(TOK_RED_FLAG); }
 "ghost"                     { EMIT(TOK_NULL); }
+"club"                      { EMIT(TOK_CLUB); }
+"public"                    { EMIT(TOK_PUBLIC); }
+"private"                   { EMIT(TOK_PRIVATE); }
+"protected"                 { EMIT(TOK_PROTECTED); }
+"meta"                      { EMIT(TOK_META); }
+"remix"                     { EMIT(TOK_REMIX); }
+"ts"                        { EMIT(TOK_SELF); }
 
 {FLOAT}                     { PAYLOAD(TOK_FLOAT_LITERAL); }
 {INTEGER}                   { PAYLOAD(TOK_INT_LITERAL); }
@@ -127,6 +134,8 @@ BAD_NUMBER  ({DIGIT}[A-Za-z0-9_.]*|\.{DIGIT}[A-Za-z0-9_.]*|{DIGIT}+(\.{DIGIT}*)?
 "++"                        { EMIT(TOK_AND); }
 "||"                        { EMIT(TOK_OR); }
 "~"                         { EMIT(TOK_NOT); }
+"->"                        { EMIT(TOK_ARROW); }
+"::"                        { EMIT(TOK_SCOPE); }
 "=="                        { EMIT(TOK_EQ); }
 "!="                        { EMIT(TOK_NE); }
 "<="                        { EMIT(TOK_LE); }
@@ -152,6 +161,9 @@ BAD_NUMBER  ({DIGIT}[A-Za-z0-9_.]*|\.{DIGIT}[A-Za-z0-9_.]*|{DIGIT}+(\.{DIGIT}*)?
 "{"                         { ++yyextra->braces; EMIT(TOK_LBRACE); }
 "}"                         { if (yyextra->braces) --yyextra->braces; EMIT(TOK_RBRACE); }
 ","                         { EMIT(TOK_COMMA); }
+":"                         { EMIT(TOK_COLON); }
+"."                         { EMIT(TOK_DOT); }
+"$"                         { EMIT(TOK_REF); }
 ";"                         { FAIL("semicolons are not supported; put statements on separate lines"); }
 <*>\x00                     { FAIL("NUL byte is not allowed in source text"); }
 .                           { FAIL("unrecognized character; use the documented Z++ tokens"); }
@@ -237,7 +249,7 @@ static int emit_token(ZppLexerContext *context, int token)
     case TOK_IDENTIFIER: case TOK_INT_LITERAL: case TOK_FLOAT_LITERAL:
     case TOK_TEXT_LITERAL: case TOK_TRUE: case TOK_FALSE: case TOK_GREEN_FLAG:
     case TOK_RED_FLAG: case TOK_NULL: case TOK_RPAREN: case TOK_RBRACKET:
-    case TOK_BREAK: case TOK_CONTINUE:
+    case TOK_BREAK: case TOK_CONTINUE: case TOK_SELF:
         context->can_end_statement = 1;
         break;
     default:
@@ -326,6 +338,10 @@ const char *zpp_token_name(int token)
     TOKEN_NAME(TOK_LPAREN); TOKEN_NAME(TOK_RPAREN); TOKEN_NAME(TOK_LBRACE);
     TOKEN_NAME(TOK_RBRACE); TOKEN_NAME(TOK_LBRACKET); TOKEN_NAME(TOK_RBRACKET);
     TOKEN_NAME(TOK_COMMA); TOKEN_NAME(TOK_NEWLINE);
+    TOKEN_NAME(TOK_CLUB); TOKEN_NAME(TOK_PUBLIC); TOKEN_NAME(TOK_PRIVATE);
+    TOKEN_NAME(TOK_PROTECTED); TOKEN_NAME(TOK_META); TOKEN_NAME(TOK_REMIX);
+    TOKEN_NAME(TOK_SELF); TOKEN_NAME(TOK_COLON); TOKEN_NAME(TOK_DOT);
+    TOKEN_NAME(TOK_ARROW); TOKEN_NAME(TOK_SCOPE); TOKEN_NAME(TOK_REF);
     default: return "UNKNOWN_TOKEN";
     }
 #undef TOKEN_NAME

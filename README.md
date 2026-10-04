@@ -8,11 +8,12 @@ Z++ is not intended to be a renamed version of another language. Its grammar, co
 
 > **Project status:** the Flex lexer and command-line token viewer are implemented. The language parser, semantic analysis, runtime, and intermediate-code generation are planned. You can inspect tokens now; Z++ programs cannot yet be executed.
 
-[Build guide](docs/LEXER.md) · [Language decisions](docs/DESIGN_DECISIONS.md) · [Example source](examples/lexer_demo.zpp)
+[Build guide](docs/LEXER.md) · [Language decisions](docs/DESIGN_DECISIONS.md) · [OOP design](docs/OOP_DESIGN.md) · [Example source](examples/lexer_demo.zpp)
 
 ## Implemented features
 
-- **49 named token kinds** covering keywords, identifiers, literals, operators, punctuation, and significant newlines.
+- **61 named token kinds** covering keywords, identifiers, literals, operators, punctuation, and significant newlines.
+- **OOP token recognition** — `club`, access keywords, `meta`, `remix`, `ts`, and `:`, `.`, `->`, `::`, `$`; destructor `~` reuses the NOT token.
 - **Text and numeric recognition** — both quote styles produce text; numeric forms include decimal, binary, hexadecimal, fractions, and scientific notation.
 - **Custom string escapes** — `\:` for newline, `\;` for tab, `\\` for backslash, and escaped quotes. Numeric underscores are rejected.
 - **Comments and statement boundaries** — `//` line comments, non-nesting `** ... **` block comments, and newline suppression inside parentheses and brackets.
@@ -59,6 +60,10 @@ This illustrates the agreed syntax. Function calls, input/output, and control fl
 | Null | `ghost` | Absence of a value |
 | Logic | `++`, `\|\|`, `~` | AND, OR, NOT |
 | List | `[42, "hello", nocap, ghost]` | A list may contain mixed value types |
+| Club / member | `club Player { ... }` / `let alex = Player(10)` | Planned class-like definitions and instances |
+| Access / receiver | `public:`, `private:`, `protected:` / `ts->field` | Planned visibility sections and actual member receiver |
+| Inheritance / override | `meta public Parent` / `meta cook method()` / `remix` | Planned shared ancestors and checked dynamic dispatch |
+| Reference parameter | `cook update($value) { ... }` | Planned call-scoped write-through alias to caller storage |
 
 Statements use significant newlines and blocks use braces. Semicolons cannot terminate statements. `spill`, `tea`, `range`, and `int` are ordinary identifiers; their built-in behavior and binding protection will be implemented in later stages.
 
@@ -67,6 +72,14 @@ Statements use significant newlines and blocks use braces. Semicolons cannot ter
 Variables will be able to hold different runtime types after reassignment. The agreed literal vocabulary covers integers, floating-point numbers, text, Booleans, null, and mixed lists. Both `'A'` and `"A"` are text; there is no separate character-literal token.
 
 The lexer retains numeric spellings rather than converting them to machine values. Numeric storage limits, overflow behavior, and several runtime rules remain open in the [language decisions](docs/DESIGN_DECISIONS.md).
+
+### Object-oriented design — tokenization implemented
+
+The finalized [OOP design](docs/OOP_DESIGN.md) adds `club` definitions and member instances, public/private/protected sections, constructors and automatic destructors, multiple/virtual inheritance, `meta` methods with optional `remix` override checks, and call-scoped `$` reference parameters. Fields remain dynamically typed; member/list copies own independent nested state.
+
+This is a C++-inspired design, not C++ compatibility. The design specifies automatic, checked cleanup. The lexer recognizes all 12 approved OOP token additions, bringing the count to 61. No OOP programs can be parsed or executed yet. Inspect the [OOP token sample](examples/oop_tokens.zpp) with `.\build\zpp-tokens.exe examples\oop_tokens.zpp`.
+
+Constructors use the club name without `cook`; destructors use public `~ClubName()` without parameters or `ngl`. Cleanup runs the destructor body, then own fields and ordinary parent parts in reverse order, followed by shared virtual ancestors once. `$` references cannot escape their calls or invalidate active receiver/element storage. Static declarations, friends, templates, manual destruction and custom copy/move hooks are deferred.
 
 ## Compiler architecture
 
@@ -110,6 +123,7 @@ Z-Plus-Plus/
 |-- README.md
 |-- docs/
 |   |-- DESIGN_DECISIONS.md       # Agreed language rules and open decisions
+|   |-- OOP_DESIGN.md             # Finalized OOP specification; execution pending
 |   `-- LEXER.md                  # Build guide and scanner integration details
 |-- include/zpp/lexer_types.h     # Context, source spans, and text ownership
 |-- src/
@@ -117,7 +131,9 @@ Z-Plus-Plus/
 |   |-- lexer/zpp_lexer.l         # Handwritten Flex source
 |   `-- parser/zpp_tokens.y       # Bison token contract; grammar pending
 |-- tests/lexer/test_lexer.c      # Automated lexer tests
-|-- examples/lexer_demo.zpp       # Sample input
+|-- examples/
+|   |-- lexer_demo.zpp            # Core token sample
+|   `-- oop_tokens.zpp            # OOP token sample; not executable
 `-- tools/build-lexer.ps1         # Windows build and test entry point
 ```
 
@@ -181,10 +197,10 @@ After building, run the suite directly:
 Expected result for the current suite:
 
 ```text
-PASS: 101 lexer cases
+PASS: 159 lexer cases
 ```
 
-Tests cover token categories, keyword boundaries, custom escapes, malformed input, comments, newline/EOF behavior, source spans, independent scanner instances, and large inputs crossing file-buffer boundaries. Compilation uses `-Wall -Wextra -Werror -pedantic`.
+Tests cover token categories, keyword boundaries, custom escapes, malformed input, comments, newline/EOF behavior, source spans, independent scanner instances, and large inputs crossing file-buffer boundaries. OOP cases cover club declarations, constructor/destructor spellings, qualified access, reference markers, and operator longest matches, without validating grammar or execution. Compilation uses `-Wall -Wextra -Werror -pedantic`.
 
 Automated tests currently cover the lexer only. Parser, semantic, runtime, IR, optimizer, and end-to-end execution tests will accompany those implementations. Sanitizers and CI are not configured yet.
 
@@ -201,12 +217,15 @@ Automated tests currently cover the lexer only. Parser, semantic, runtime, IR, o
 - [x] Define the initial token vocabulary
 - [x] Implement the reentrant Flex lexer with location tracking
 - [x] Add the token viewer and lexer tests
+- [x] Finalize the OOP design and lifecycle rules
+- [x] Extend the scanner/token contract for OOP
 - [ ] Finalize remaining grammar and runtime decisions
 - [ ] Implement the Bison grammar and AST construction
 - [ ] Add AST printing and parser golden tests
 - [ ] Add scoped symbol tables and name resolution
 - [ ] Add semantic diagnostics and dynamic operand checks
 - [ ] Build a tree-walking interpreter
+- [ ] Implement clubs, checked dispatch, value ownership, and automatic cleanup
 - [ ] Lower validated programs to three-address code
 - [ ] Add IR validation and basic optimization passes
 - [ ] Add the planned CMake/CTest build workflow
@@ -226,7 +245,7 @@ Earlier proposals such as `receipts(...)` inspection, `checkpoint(...)` assertio
 
 ## Non-goals for the first release
 
-- Classes and inheritance
+- Full C++ compatibility, templates, and manual object lifetime management
 - Garbage collection
 - Native machine-code generation
 - Package registry or dependency manager
