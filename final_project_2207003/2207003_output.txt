@@ -1,0 +1,90 @@
+=== 1. Variables and literals ===
+name: Jani, age: 21, height: 5.4
+1.5e2 = 150.0, 0b1010 = 10, 0xFF = 255
+ready: nocap, nothing: ghost
+escapes -> tab:[	] quote:" backslash:\ single:' 
+single quotes work too: "hi"
+age changed type to text: twenty-one
+
+=== 2. Arithmetic ===
+17 gain 5 = 22
+17 lose 5 = 12
+17 scale 5 = 85
+17 ratio 5 = 3  (int ratio int is whole-number division)
+17 crumbs 5 = 2
+17.0 ratio 5 = 3.4
+precedence: 2 gain 3 scale 4 = 14, (2 gain 3) scale 4 = 20
+unary: -8 = -8, lose negative = 8
+total gainup 5 -> 15, loseup 3 -> 12, scaleup 4 -> 48, ratioup 6 -> 8, crumbsup 5 -> 3
+
+=== 3. Comparison and logic ===
+5 twins 5.0: nocap, 3 nottwins 4: nocap
+3 under 4: nocap, 4 under_eq 4: nocap
+9 over 2: nocap, 2 over_eq 3: cap
+"apple" under "banana": nocap
+nocap ^^ cap: cap, nocap || cap: nocap, ~cap: nocap
+short-circuit: cap
+
+=== 4. iyk / iyak / ydk ===
+95 -> A+
+72 -> A
+64 -> B
+30 -> F
+assignment inside a condition set flag to nocap
+
+=== 5. grind and bet loops ===
+grind 1  grind 2  grind 3  grind 4  grind 5  
+odd 1  odd 3  odd 5  odd 7  
+range(5) = [0, 1, 2, 3, 4]
+range(2, 5) = [2, 3, 4]
+range(0, 10, 3) = [0, 3, 6, 9]
+range(5, 0, -1) = [5, 4, 3, 2, 1]
+
+=== 6. Functions ===
+Hello, Z++ class!
+factorial(10) = 3628800
+fib(0..10): 0 1 1 2 3 5 8 13 21 34 55 
+is_even(7) = cap, is_positive(3) = nocap
+after bonus($score, extra): score = 75, extra = 25
+
+=== 7. Lists ===
+mixed list: [42, "hello", 3.5, nocap, ghost, [1, 2]] size 6
+marks: [70, 95, 60, 95, 81], first: 70, last: 81
+copy is separate: copy = [0, 95, 60, 95, 81], marks = [70, 95, 60, 95, 81]
+sum = 401, average = 80.2
+
+=== 8. Built-in functions ===
+rank: [60, 70, 81, 95, 95]  rank_down: [95, 95, 81, 70, 60]
+flip: [81, 95, 60, 95, 70]  oneofone: [70, 95, 60, 81]
+tally 95: 2  locate 81: 4  locate 1: ghost
+zam (shuffle): [5, 3, 4, 2, 1]  original kept: [70, 95, 60, 95, 81]
+lowkey: 60  highkey: 9
+good_vibes(-7): 7  pow(2, 10): 1024  rootcheck(49): 7.0
+int("123") gain 1 = 124  int(9.99) = 9
+breakdown: ["no", "cap", "fr", "fr"]  linkup: no-cap-fr-fr
+shout: LOWKEY FIRE  chill: highkey
+has_receipts: nocap  aura("Z++"): 3
+vibecheck: int float text bool ghost list
+no_cap passed
+
+=== 9. Clubs ===
+  [Player constructor for Alex]
+Player Alex has 30 points and 3 lives
+alex passed? cap
+  [Player constructor for Sam with score 45]
+Gamer Sam has 45 points and 3 lives
+sam rank: pro, passed? nocap
+sam using Player rule: cap
+vibecheck(sam) = Gamer
+copies are separate: sam = 45, twin = 145
+  [Player constructor for Temp with score 1]
+  inside make_temp: Temp
+  [Player Temp cleaned up]
+
+=== 10. Done ===
+Z++ features shown: 8
+variables, operators, conditions, loops, functions, lists, library, clubs
+Members still alive are cleaned up when the program ends:
+  [Player Sam cleaned up]
+  [Player Sam cleaned up]
+  [Player Alex cleaned up]

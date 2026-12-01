@@ -1,0 +1,255 @@
+// =============================================================
+// Z++ final project input program. Roll: 2207003
+// Run: 2207003 2207003_input.txt output.txt
+// Every result below is written to the output file by tea(...).
+// =============================================================
+
+** Block comment: keywords such as let cook iyk grind are ignored here.
+   Block comments do not nest and end at the next pair of stars. **
+
+// ---------- 1. Variables, literals and dynamic typing ----------
+tea("=== 1. Variables and literals ===\:")
+let name be "Jani"
+let age be 21
+let height be 5.4
+let big be 1.5e2
+let mask be 0b1010
+let color be 0xFF
+let ready be nocap
+let nothing be ghost
+tea("name: ", name, ", age: ", age, ", height: ", height, "\:")
+tea("1.5e2 = ", big, ", 0b1010 = ", mask, ", 0xFF = ", color, "\:")
+tea("ready: ", ready, ", nothing: ", nothing, "\:")
+tea("escapes -> tab:[\;] quote:\" backslash:\\ single:' \:")
+tea('single quotes work too: "hi"', "\:")
+age be "twenty-one"
+tea("age changed type to ", vibecheck(age), ": ", age, "\:")
+
+// ---------- 2. Arithmetic with word operators ----------
+tea("\:=== 2. Arithmetic ===\:")
+let a be 17
+let b be 5
+tea(a, " gain ", b, " = ", a gain b, "\:")
+tea(a, " lose ", b, " = ", a lose b, "\:")
+tea(a, " scale ", b, " = ", a scale b, "\:")
+tea(a, " ratio ", b, " = ", a ratio b, "  (int ratio int is whole-number division)\:")
+tea(a, " crumbs ", b, " = ", a crumbs b, "\:")
+tea("17.0 ratio 5 = ", 17.0 ratio 5, "\:")
+tea("precedence: 2 gain 3 scale 4 = ", 2 gain 3 scale 4, ", (2 gain 3) scale 4 = ", (2 gain 3) scale 4, "\:")
+let negative be -8
+tea("unary: -8 = ", negative, ", lose negative = ", lose negative, "\:")
+let total be 10
+total gainup 5
+tea("total gainup 5 -> ", total)
+total loseup 3
+tea(", loseup 3 -> ", total)
+total scaleup 4
+tea(", scaleup 4 -> ", total)
+total ratioup 6
+tea(", ratioup 6 -> ", total)
+total crumbsup 5
+tea(", crumbsup 5 -> ", total, "\:")
+
+// ---------- 3. Comparison and logic ----------
+tea("\:=== 3. Comparison and logic ===\:")
+tea("5 twins 5.0: ", 5 twins 5.0, ", 3 nottwins 4: ", 3 nottwins 4, "\:")
+tea("3 under 4: ", 3 under 4, ", 4 under_eq 4: ", 4 under_eq 4, "\:")
+tea("9 over 2: ", 9 over 2, ", 2 over_eq 3: ", 2 over_eq 3, "\:")
+tea("\"apple\" under \"banana\": ", "apple" under "banana", "\:")
+tea("nocap ^^ cap: ", nocap ^^ cap, ", nocap || cap: ", nocap || cap, ", ~cap: ", ~cap, "\:")
+let x be 0
+** Short-circuit: the right side is not evaluated, so no division by zero. **
+tea("short-circuit: ", (x nottwins 0) ^^ (10 ratio x over 1), "\:")
+
+// ---------- 4. Conditionals ----------
+tea("\:=== 4. iyk / iyak / ydk ===\:")
+cook grade(marks) {
+    iyk (marks over_eq 80) yk {
+        ngl "A+"
+    } iyak (marks over_eq 70) yk {
+        ngl "A"
+    } iyak (marks over_eq 60) yk {
+        ngl "B"
+    }
+    ydk {
+        ngl "F"
+    }
+}
+bet (m in [95, 72, 64, 30]) {
+    tea(m, " -> ", grade(m), "\:")
+}
+let flag be cap
+iyk (flag be nocap) yk {
+    tea("assignment inside a condition set flag to ", flag, "\:")
+}
+
+// ---------- 5. Loops ----------
+tea("\:=== 5. grind and bet loops ===\:")
+let count be 1
+grind (count under_eq 5) {
+    tea("grind ", count, "  ")
+    count gainup 1
+}
+tea("\:")
+bet (i in range(10)) {
+    iyk (i crumbs 2 twins 0) yk {
+        ship
+    }
+    iyk (i over 7) yk {
+        ick
+    }
+    tea("odd ", i, "  ")
+}
+tea("\:range(5) = ", range(5), "\:range(2, 5) = ", range(2, 5))
+tea("\:range(0, 10, 3) = ", range(0, 10, 3), "\:range(5, 0, -1) = ", range(5, 0, -1), "\:")
+
+// ---------- 6. Functions, recursion and $ reference parameters ----------
+tea("\:=== 6. Functions ===\:")
+cook factorial(n) {
+    iyk (n under_eq 1) yk { ngl 1 }
+    ngl n scale factorial(n lose 1)
+}
+cook fib(n) {
+    iyk (n under 2) yk { ngl n }
+    ngl fib(n lose 1) gain fib(n lose 2)
+}
+cook is_even(n) {
+    ngl n crumbs 2 twins 0
+}
+cook is_positive(n) {
+    iyk (n over 0) yk { ngl green_flag }
+    ngl red_flag
+}
+cook bonus($points, extra) {
+    points gainup extra
+    extra be 0
+}
+cook greet(who) {
+    tea("Hello, ", who, "!\:")
+}
+greet("Z++ class")
+tea("factorial(10) = ", factorial(10), "\:")
+tea("fib(0..10): ")
+bet (k in range(11)) {
+    tea(fib(k), " ")
+}
+tea("\:is_even(7) = ", is_even(7), ", is_positive(3) = ", is_positive(3), "\:")
+let score be 50
+let extra be 25
+bonus(score, extra)
+tea("after bonus($score, extra): score = ", score, ", extra = ", extra, "\:")
+
+// ---------- 7. Lists ----------
+tea("\:=== 7. Lists ===\:")
+let mixed be [42, "hello", 3.5, nocap, ghost, [1, 2],]
+tea("mixed list: ", mixed, " size ", aura(mixed), "\:")
+let marks be [70, 95, 58, 95, 81]
+marks[2] be 60
+tea("marks: ", marks, ", first: ", marks[0], ", last: ", marks[aura(marks) lose 1], "\:")
+let copy be marks
+copy[0] be 0
+tea("copy is separate: copy = ", copy, ", marks = ", marks, "\:")
+let sum be 0
+bet (v in marks) {
+    sum gainup v
+}
+tea("sum = ", sum, ", average = ", sum ratio 5.0, "\:")
+
+// ---------- 8. Built-in library ----------
+tea("\:=== 8. Built-in functions ===\:")
+tea("rank: ", rank(marks), "  rank_down: ", rank_down(marks), "\:")
+tea("flip: ", flip(marks), "  oneofone: ", oneofone(marks), "\:")
+tea("tally 95: ", tally(marks, 95), "  locate 81: ", locate(marks, 81), "  locate 1: ", locate(marks, 1), "\:")
+tea("zam (shuffle): ", zam([1, 2, 3, 4, 5]), "  original kept: ", marks, "\:")
+tea("lowkey: ", lowkey(marks), "  highkey: ", highkey(4, 9, 2), "\:")
+tea("good_vibes(-7): ", good_vibes(-7), "  pow(2, 10): ", pow(2, 10), "  rootcheck(49): ", rootcheck(49), "\:")
+tea("int(\"123\") gain 1 = ", int("123") gain 1, "  int(9.99) = ", int(9.99), "\:")
+let words be breakdown("no cap fr fr", " ")
+tea("breakdown: ", words, "  linkup: ", linkup(words, "-"), "\:")
+tea("shout: ", shout("lowkey fire"), "  chill: ", chill("HIGHKEY"), "\:")
+tea("has_receipts: ", has_receipts("compiler design", "design"), "  aura(\"Z++\"): ", aura("Z++"), "\:")
+tea("vibecheck: ", vibecheck(1), " ", vibecheck(1.5), " ", vibecheck("x"), " ", vibecheck(nocap), " ", vibecheck(ghost), " ", vibecheck([]), "\:")
+no_cap(sum over 0, "sum must be positive")
+tea("no_cap passed\:")
+
+// ---------- 9. Clubs (object-oriented programming) ----------
+tea("\:=== 9. Clubs ===\:")
+club Player {
+private:
+    let name
+    let lives be 3
+protected:
+    let score be 0
+public:
+    Player(start_name) : name(start_name) {
+        tea("  [Player constructor for ", ts->name, "]\:")
+    }
+    Player(start_name, start_score) : name(start_name), score(start_score) {
+        tea("  [Player constructor for ", ts->name, " with score ", ts->score, "]\:")
+    }
+    cook get_name() {
+        ngl ts->name
+    }
+    cook get_score() {
+        ngl ts->score
+    }
+    cook add_points(points) {
+        ts->score gainup points
+    }
+    meta cook title() {
+        ngl "Player"
+    }
+    cook card() {
+        tea(ts->title(), " ", ts->name, " has ", ts->score, " points and ", ts->lives, " lives\:")
+    }
+    meta cook passed() {
+        iyk (ts->score over_eq 50) yk {
+            ngl green_flag
+        }
+        ngl red_flag
+    }
+    ~Player() {
+        tea("  [Player ", ts->name, " cleaned up]\:")
+    }
+}
+
+club Gamer : public Player {
+public:
+    let rank_name be "rookie"
+    Gamer(start_name, start_score) : Player(start_name, start_score) {
+        ts->rank_name be "pro"
+    }
+    cook title() remix {
+        ngl "Gamer"
+    }
+    cook passed() remix {
+        ngl ts->score over_eq 40
+    }
+}
+
+let alex be Player("Alex")
+alex.add_points(30)
+alex.card()
+tea("alex passed? ", alex.passed(), "\:")
+
+let sam be Gamer("Sam", 45)
+sam.card()
+tea("sam rank: ", sam.rank_name, ", passed? ", sam.passed(), "\:")
+tea("sam using Player rule: ", sam.Player::passed(), "\:")
+tea("vibecheck(sam) = ", vibecheck(sam), "\:")
+let twin be sam
+twin.add_points(100)
+tea("copies are separate: sam = ", sam.get_score(), ", twin = ", twin.get_score(), "\:")
+
+cook make_temp() {
+    let temp be Player("Temp", 1)
+    tea("  inside make_temp: ", temp.get_name(), "\:")
+}
+make_temp()
+
+// ---------- 10. Final summary ----------
+tea("\:=== 10. Done ===\:")
+let summary be ["variables", "operators", "conditions", "loops", "functions", "lists", "library", "clubs"]
+tea("Z++ features shown: ", aura(summary), "\:")
+tea(linkup(summary, ", "), "\:")
+tea("Members still alive are cleaned up when the program ends:\:")
